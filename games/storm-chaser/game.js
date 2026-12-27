@@ -79,7 +79,7 @@ function game(ctx) {
     for (i = 0; want.length < 2; i++) if (want.indexOf((s.round + 1 + i * 3) % 7) < 0) want.push((s.round + 1 + i * 3) % 7);
     s.want = want;
     s.dare = answer.number === null || answer.number === undefined ? [250, 180, 120][s.round] : Math.round(kit.clamp(Number(answer.number) || 200, 60, 400));
-    s.said = answer.say || ["Giant spinning thing spins giantly", "Wind arrives early, stays for dinner", "Weather quits, cites hostile media attention"][s.round];
+    s.said = String(answer.say || "").split(/ [/|] /)[0] || ["Giant spinning thing spins giantly", "Wind arrives early, stays for dinner", "Weather quits, cites hostile media attention"][s.round];
     s.phase = "news";
     kit.sfx(s, "power");
   }

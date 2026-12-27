@@ -3,6 +3,7 @@ import { clamp } from "./util.js";
 export class Sound {
   on = true;
   start() {
+    try { window.speechSynthesis?.getVoices(); } catch {} // the list of voices comes a moment after the first ask
     if (this.ac) return this.wake(); const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; let ac; try { ac = this.ac = new AC(); } catch { return; } this.wake();
     this.out = ac.createDynamicsCompressor(); this.master = ac.createGain(); this.master.gain.value = this.on ? 0.9 : 0; this.out.connect(this.master).connect(ac.destination);
     const n = ac.sampleRate * 3, b = this.noise = ac.createBuffer(1, n, ac.sampleRate), d = b.getChannelData(0); let l = 0; for (let i = 0; i < n; i++) { const w = Math.random() * 2 - 1; l = l * 0.985 + w * 0.05; d[i] = l * 1.5 + w * 0.10; } for (let i = 0; i < 4000; i++) { const k = i / 4000; d[i] = d[i] * k + d[n - 4000 + i] * (1 - k); }
@@ -27,7 +28,13 @@ export class Sound {
     else if (n === "radio") { this.hiss(2600, 2200, 0.09, 0.6); this.tone(1180, 1180, 0.05, 0.05, "square", 0.08, 2200); } else if (n === "shot") [0, 4, 7, 12].forEach((k, i) => this.tone(523 * 2 ** (k / 12), 523 * 2 ** (k / 12), 0.28, 0.16, "triangle", i * 0.07)); else if (n === "tap") this.tone(560, 700, 0.05, 0.1, "triangle");
     else if (n === "news") { [[0, 392], [0.16, 392], [0.32, 523], [0.62, 466], [0.78, 523]].forEach(([t, f]) => { this.tone(f, f, 0.3, 0.14, "sawtooth", t, 1600); this.tone(f / 2, f / 2, 0.34, 0.16, "sawtooth", t, 900); }); this.hiss(120, 60, 1.2, 0.9); } else if (n === "siren") this.tone(470, 640, 2.4, 0.05, "sawtooth", 0, 900);
   }
-  setOn(v) { this.on = v; if (this.ac) this.master.gain.setTargetAtTime(v ? 0.9 : 0, this.ac.currentTime, 0.03); }
+  /** Says a line with a voice this device has itself, if it has one. `talk` counts down either way: the time to read it. */
+  speak(text) {
+    this.quiet(); this.talk = 1.2 + text.length * 0.066; const S = window.speechSynthesis; if (!this.on || !S || !window.SpeechSynthesisUtterance) return;
+    try { const v = S.getVoices().filter((x) => x.localService && /^en/i.test(x.lang)); if (!v.length) return; const u = (this.u = new SpeechSynthesisUtterance(text)); u.voice = v.find((x) => /samantha|zira|female|aria|karen/i.test(x.name)) ?? v.find((x) => /en.us/i.test(x.lang)) ?? v[0]; u.lang = u.voice.lang; u.rate = 1.08; u.onstart = () => { if (this.u === u) this.talk = 14; }; u.onend = () => { if (this.u === u) this.talk = 0.3; }; S.speak(u); } catch {}
+  }
+  quiet() { this.talk = 0; this.u = null; try { window.speechSynthesis?.cancel(); } catch {} }
+  setOn(v) { this.on = v; if (!v) this.quiet(); if (this.ac) this.master.gain.setTargetAtTime(v ? 0.9 : 0, this.ac.currentTime, 0.03); }
   wake() { this.ac.resume()?.catch(() => {}); }
-  hush(v) { if (this.ac) v ? this.ac.suspend()?.catch(() => {}) : this.wake(); }
+  hush(v) { if (v) this.quiet(); if (this.ac) v ? this.ac.suspend()?.catch(() => {}) : this.wake(); }
 }

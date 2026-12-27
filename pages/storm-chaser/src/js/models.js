@@ -10,6 +10,7 @@ const PAINT = [
   ["#dedcd3", .36, .05, 0], ["#3b3f43", .5, .35, 0], ["#232323", .9, 0, 0], ["#080b0d", .06, .3, 0], ["#8a8b8c", .38, .85, 0], ["#fff6e0", .2, 0, 1], ["#8c0d08", .3, 0, 2], ["#c9670f", .3, 0, 3],
   ["#1c1e20", .5, .2, 0], ["#d8660c", .5, 0, 0], ["#6b1d15", .9, 0, 0], ["#b9b6ab", .85, 0, 0], ["#8b8d8c", .5, .6, 0], ["#6f5336", .9, 0, 0], ["#40342a", .95, 0, 0], ["#38342f", .95, 0, 0],
   ["#3b3027", 1, 0, 0], ["#55682a", .9, 0, 0], ["#6d3a2a", .95, 0, 0], ["#a98a4a", 1, 0, 0], ["#1e4a22", .5, .1, 0], ["#b98a12", .5, .1, 0], ["#e8e4d0", .3, 0, 0], ["#0b0f12", .08, .2, 4],
+  ["#dca514", .42, 0, 0], ["#b98468", .55, 0, 0], ["#7a2c08", .06, .6, 0], ["#c9cdd0", .3, .3, 0],
 ].map(([c, ...o]) => [new THREE.Color(c), ...o]);
 const LEAF = 17;
 
@@ -64,18 +65,19 @@ const FLY = /* glsl */ `
     float y = c.y + (26.0 + 190.0 * w * w2) * (1.0 - exp(-td * 0.24)) * k; m = turnBy(ax, td * (3.0 + 6.0 * w2)); c = vec3(uTorL.x + cos(a) * r, y, uTorL.z + sin(a) * r); p = c + m * (p - pc.xyz) * smoothstep(26.0, 20.0, td); return m;
   }`;
 let leafTex;
-/** opts: fly (can come apart), tree, orbit (loose things that circle the tornado), mud. */
+/** opts: fly (can come apart), tree, orbit (loose things that circle the tornado), cloth (a coat that flaps), mud. */
 export function solid(o = {}) {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, side: o.tree || o.fly || o.orbit ? THREE.DoubleSide : THREE.FrontSide, alphaToCoverage: Boolean(o.tree) }); m.own = { uHit: { value: new THREE.Vector4(-1, 0, 0, 0) }, uTorL: { value: new THREE.Vector4(0, 0, 999, 40) }, uMud: { value: 0 }, uBrake: { value: 0 }, uLights: { value: 1 }, uLeaf: { value: o.tree ? (leafTex ??= leaves()) : null } };
   m.customProgramCacheKey = () => JSON.stringify(o);
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, U, m.own);
     s.vertexShader = s.vertexShader.replace("#include <common>", `#include <common>
-      attribute vec4 aRM, aPiece; varying vec4 vRM; varying vec3 vW, vO; varying float vPc; ${o.tree ? "attribute vec2 aUv; varying vec2 vLeaf; uniform vec4 uTor, uShape; uniform vec3 uWind; uniform float uTime;" : ""} ${o.orbit ? "uniform vec4 uTor, uShape; uniform float uTime;" : ""} ${o.fly || o.orbit ? FLY : ""} mat3 gM = mat3(1.0);`)
+      attribute vec4 aRM, aPiece; varying vec4 vRM; varying vec3 vW, vO; varying float vPc; ${o.tree ? "attribute vec2 aUv; varying vec2 vLeaf; uniform vec4 uTor, uShape; uniform vec3 uWind; uniform float uTime;" : ""} ${o.cloth ? "uniform float uTime;" : ""} ${o.orbit ? "uniform vec4 uTor, uShape; uniform float uTime;" : ""} ${o.fly || o.orbit ? FLY : ""} mat3 gM = mat3(1.0);`)
       .replace("#include <beginnormal_vertex>", `vec3 transformed = vec3(position); vRM = aRM; vO = position; vPc = aPiece.w;
         ${o.fly ? "gM = fly(transformed, aPiece);" : ""}
         ${o.orbit ? `{ vec4 q = aSeed; float R = uTor.w, t = uTime * (0.5 + q.y * 0.6) + q.x * 40.0, life = fract(t * 0.035), a = q.x * 6.283 - uTime * (0.45 + 26.0 / (R + 16.0)) * (1.35 - q.z * 0.6), r = R * (0.75 + 1.5 * q.z) + 6.0 + 24.0 * life, y = 2.0 + (20.0 + 170.0 * q.w * q.y) * life; gM = turnBy(q.xyz - 0.5 + 0.01, uTime * (2.0 + 5.0 * q.w));
           transformed = gM * (position * (0.6 + 1.1 * q.w)) * smoothstep(0.0, 0.05, life) * smoothstep(1.0, 0.85, life) * step(q.z, uShape.w * 1.2 - 0.15) + vec3(uTor.x + cos(a) * r, uTor.y + y, uTor.z + sin(a) * r); }` : ""}
+        ${o.cloth ? "{ float q = smoothstep(1.1, 0.4, position.y); transformed.xz += vec2(sin(uTime * 11.0 + position.y * 9.0 + position.z * 6.0), cos(uTime * 9.0 + position.x * 8.0)) * 0.03 * q * step(0.12, vRM.x) * step(vRM.x, 0.45); }" : ""}
         vec3 objectNormal = gM * vec3(normal);
         ${o.tree ? `vLeaf = aUv; { vec4 w0 = instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0); vec2 q = w0.xz - uTor.xz; float l = length(q) + 1.0, k = pow(clamp((uTor.w + 34.0) / l, 0.0, 1.0), 0.8) * uShape.w; q /= l; vec2 w = vec2(q.y, -q.x) * k * 0.62 - q * k * 0.5 + uWind.xz * 0.004; float y = position.y / 9.0;
           vec2 sway = w * (0.85 + 0.25 * sin(uTime * 2.6 + w0.x)) * y * y * 5.5 + w * 0.6 * sin(uTime * 9.0 + position.x * 3.0 + w0.z) * y; transformed += (vec4(sway.x, 0.0, sway.y, 0.0) * instanceMatrix).xyz; transformed.y -= dot(sway, sway) * 0.045; if (aUv.x >= 0.0) objectNormal = normalize(position - vec3(0.0, 4.6, 0.0) + vec3(0.0, 1.5, 0.0)); }` : ""}`)
@@ -84,14 +86,16 @@ export function solid(o = {}) {
     s.fragmentShader = s.fragmentShader.replace("#include <common>", `#include <common>
       varying vec4 vRM; varying vec3 vW, vO; varying float vPc; uniform float uMud, uBrake, uLights; ${o.tree ? "uniform sampler2D uLeaf; varying vec2 vLeaf;" : ""} ${AIR_GLSL} float gW = 0.0;`)
       .replace("#include <color_fragment>", `#include <color_fragment>
-        ${o.tree ? "if (vLeaf.x >= 0.0) { vec4 lf = texture2D(uLeaf, vLeaf); if (lf.a < 0.3) discard; diffuseColor.rgb *= lf.rgb / lf.a * 2.6; diffuseColor.a = clamp((lf.a - 0.45) / max(fwidth(lf.a), 0.001) + 0.5, 0.0, 1.0); } if (length(vW - cameraPosition) < 4.0 + 5.0 * fract(52.98 * fract(dot(gl_FragCoord.xy, vec2(0.0671, 0.00584))))) discard;" : ""}
+        ${o.mud || o.cloth || o.fly || o.orbit ? "" : "if (length(vW - cameraPosition) < 4.0 + 5.0 * fract(52.98 * fract(dot(gl_FragCoord.xy, vec2(0.0671, 0.00584))))) discard;"} // nothing stands right in front of the lens
+        ${o.tree ? "if (vLeaf.x >= 0.0) { vec4 lf = texture2D(uLeaf, vLeaf); if (lf.a < 0.3) discard; diffuseColor.rgb *= lf.rgb / lf.a * 2.6; diffuseColor.a = clamp((lf.a - 0.45) / max(fwidth(lf.a), 0.001) + 0.5, 0.0, 1.0); }" : ""}
         { vec2 tq = ${o.mud ? "vec2(vO.x * 0.7 + vO.z, vO.y + vO.x * 0.3)" : "vec2(vO.x + vO.z, vO.y * 0.35 + vO.x * 0.2)"} + vPc * 7.0; vec4 a = texture2D(uNoise, tq * ${o.mud ? "0.55" : "0.21"}), b = texture2D(uNoise, tq * vec2(1.7, 0.13)); 
           ${o.mud ? `float low = smoothstep(1.7, 0.35, vO.y + (a.r - 0.5) * 1.6), mud = clamp(low * (0.12 + 0.75 * uMud) + smoothstep(0.62, 0.8, a.g + uMud * 0.35) * 0.55 * uMud, 0.0, 0.92) * step(vRM.z, 0.5); gW = mud; diffuseColor.rgb = mix(diffuseColor.rgb * (0.9 + 0.2 * a.r), vec3(0.21, 0.15, 0.10) * (0.6 + 0.8 * a.r), mud);`
     : `diffuseColor.rgb *= 0.62 + 0.5 * a.r + 0.36 * (b.r - 0.3) + 0.16 * (a.b - 0.5); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.13, 0.10, 0.08), smoothstep(1.3, 0.0, vO.y) * 0.45 * a.g * 1.6);`} }`)
       .replace("#include <roughnessmap_fragment>", "float roughnessFactor = mix(vRM.x, 0.95, gW) * (1.0 - 0.32 * uWet * step(0.3, vRM.x));").replace("#include <metalnessmap_fragment>", "float metalnessFactor = vRM.y * (1.0 - gW);")
       .replace("#include <emissivemap_fragment>", `{ float e = vRM.z; if (e > 0.5 && e < 1.5) totalEmissiveRadiance += vec3(1.0, 0.93, 0.78) * 5.5 * uLampOn * uLights; else if (e > 1.5 && e < 2.5) totalEmissiveRadiance += vec3(1.0, 0.03, 0.012) * (0.45 * uLampOn + 3.2 * uBrake); else if (e > 2.5 && e < 3.5) totalEmissiveRadiance += vec3(1.0, 0.34, 0.02) * 4.2 * step(0.5, fract(uTime * 1.25 + step(0.0, vO.x) * 0.5)) * uLights; else if (e > 3.5) totalEmissiveRadiance += vec3(1.0, 0.62, 0.25) * 0.5 * step(0.72, vPc) * smoothstep(0.5, 1.2, uLampOn); }`)
       .replace("#include <aomap_fragment>", "{ float ao = vRM.w; reflectedLight.indirectDiffuse *= 0.12 + 0.88 * ao; reflectedLight.indirectSpecular *= ao * ao; reflectedLight.directDiffuse *= 0.35 + 0.65 * ao; reflectedLight.directSpecular *= ao; }")
-      .replace("#include <opaque_fragment>", `outgoingLight += diffuseColor.rgb * sparks(vW, inverseTransformDirection(normal, viewMatrix)) * ${o.mud ? "0.6" : "1.2"} * vRM.w; outgoingLight *= 1.0 - 0.35 * exp(-pow(length(vW.xz - uTor.xz) / 700.0, 2.0)); outgoingLight = haze(outgoingLight, vW);\n#include <opaque_fragment>`);
+      .replace("#include <opaque_fragment>", `${o.cloth ? "outgoingLight += diffuseColor.rgb * (0.16 + 0.42 * max(0.0, dot(normal, normalize(vec3(0.35, 0.3, 1.0))))) * vRM.w; // the lamp on the camera" : ""}
+ outgoingLight += diffuseColor.rgb * sparks(vW, inverseTransformDirection(normal, viewMatrix)) * ${o.mud ? "0.6" : "1.2"} * vRM.w; outgoingLight *= 1.0 - 0.35 * exp(-pow(length(vW.xz - uTor.xz) / 700.0, 2.0)); outgoingLight = haze(outgoingLight, vW);\n#include <opaque_fragment>`);
   };
   return m;
 }

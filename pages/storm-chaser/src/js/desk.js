@@ -28,6 +28,8 @@ const LINES = {
   late: ["Thirty seconds. Give me an ending!", "It's roping out. One last shot!"], gone: ["Hello? Hello?! ...Keep filming if you can hear me!"],
 };
 let last = ""; export function line(kind) { const l = LINES[kind].filter((x) => x !== last); return (last = l[Math.floor(Math.random() * l.length)] ?? LINES[kind][0]); }
+/** What the producer wrote: the headline, and after a slash what the reporter says. */
+export function spoken(say) { const t = String(say ?? "").replace(/\s+/g, " ").trim(), i = t.search(/ [/|] /); return i < 1 ? [t.slice(0, 120), ""] : [t.slice(0, i).trim(), t.slice(i).replace(/^[ /|]+/, "").replace(/^["\u201c]|["\u201d]$/g, "").trim()]; }
 /** A headline from what happened, for the website. */
 export function headline(f, rand) {
   const any = (l) => l[Math.floor(rand() * l.length)];

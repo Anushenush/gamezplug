@@ -136,7 +136,7 @@ export class Air {
   resize(w, h, q) { this.size.value.set(w, h); const s = Math.min(1, q.sky / h), t = Math.min(1, q.tor / h); this.skyRT.setSize(Math.max(4, Math.round(w * s)), Math.max(4, Math.round(h * s))); this.torRT.setSize(Math.max(4, Math.round(w * t)), Math.max(4, Math.round(h * t))); if (this.funnel.defines.STEPS !== q.steps) { this.funnel.defines.STEPS = q.steps; this.funnel.needsUpdate = true; } }
   render(cam) {
     this.inv.value.multiplyMatrices(cam.matrixWorld, cam.projectionMatrixInverse); this.dither.value = (this.dither.value + 0.61803) % 1;
-    const T = U.uTor.value, d = Math.hypot(cam.position.x - T.x, cam.position.z - T.z) - T.w * 1.6 - 20, z = Math.max(16, d), v = this.v.set(0, 0, -z, 1).applyMatrix4(cam.projectionMatrix); this.sheet.material.uniforms.uZ.value = v.z / v.w;
+    const T = U.uTor.value, d = Math.hypot(cam.position.x - T.x, cam.position.z - T.z) - T.w * 1.6 - 20, z = Math.max(this.least ?? 16, d), v = this.v.set(0, 0, -z, 1).applyMatrix4(cam.projectionMatrix); this.sheet.material.uniforms.uZ.value = v.z / v.w;
     for (const [m, t] of [[this.sky, this.skyRT], [this.funnel, this.torRT]]) { this.quad.material = m; this.r.setRenderTarget(t); this.r.render(this.scene, cam); }
   }
 }

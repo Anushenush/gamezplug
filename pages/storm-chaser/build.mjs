@@ -6,7 +6,8 @@
 import { build } from "esbuild";
 import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
-import { gunzipSync, gzipSync } from "node:zlib";
+import { gunzipSync } from "node:zlib";
+import { gzipAsync } from "@gfx/zopfli";
 import { sourceHash } from "./source-hash.mjs";
 
 const at = (f) => new URL(f, import.meta.url).pathname;
@@ -17,7 +18,7 @@ const r = await build({
   loader: { ".woff2": "binary" }, plugins: [models], legalComments: "inline", nodePaths: [at("./node_modules")],
 });
 const js = r.outputFiles[0].text;
-const packed = gzipSync(js, { level: 9 });
+const packed = Buffer.from(await gzipAsync(js, { numiterations: 15 })); // gzip, packed tighter than zlib does it
 packed[9] = 255; // the byte that names the system it was made on: the same file everywhere
 const text = `gamezplug-page 1 ${sourceHash()}\n${packed.toString("base64")}\n`;
 writeFileSync(at("../../games/storm-chaser/data.txt"), text);

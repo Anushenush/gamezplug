@@ -18,7 +18,7 @@ export const PAGE_GAMES = {
   "doha-summit-run": "d69d5fba61e58804a84c5c24d99237cb5738b7dd29c04a12499e44c34dc158ef",
   "lanyard-rush-2": "38df8b9dbbd619c5b6fad544b0d6c3a35cf3c568ce6d4ab70ed7e5d72d6e3a32",
   "queen-city-run": "08a838c5a11298562a3ebae32d306ec1214ba12629de655aeb8b33d652363780",
-  "storm-chaser": "97cfa6db28c0e2ee7455122999c8cd3237a4fc6079cb6df2beee9b63d174f919",
+  "storm-chaser": "53d4853cd91f2092f73e31203eda807d569bbc7817bc9a660fb61bca82b72ab8",
   "urban-living-run": "7b78a9b3b3dcad2bcadcfe7177b3fbd38a0747da3313875850f3b0307d0c9700",
 };
 

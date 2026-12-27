@@ -10,7 +10,7 @@ const PARTS = [["barn", 14, 2, -Math.PI / 2], ["house", -16, 0, 0], ["silo", 23.
 
 export class Scenery {
   constructor(scene, geo) {
-    this.scene = scene; this.hits = new Map(); this.down = new Set(); this.out = new Map(); this.events = [];
+    this.scene = scene; this.hits = new Map(); this.down = new Map(); this.out = new Map(); this.events = [];
     this.farms = Array.from({ length: 4 }, () => { const mat = solid({ fly: true }), g = new THREE.Group(); g.visible = false; for (const [n, x, z, t] of PARTS) { const m = new THREE.Mesh(geo[n], mat); m.position.set(x, 0, z); m.rotation.y = t; m.frustumCulled = false; g.add(m); m.mat = null; } scene.add(g); return { g, mat, at: null }; });
     for (const f of this.farms) for (const m of f.g.children) { m.material = solid({ fly: true }); m.material.own = { ...m.material.own }; }
     const tm = solid({ tree: true }); this.trees = [geo.tree1, geo.tree2].map((g) => { const m = new THREE.InstancedMesh(g, tm, TREES); m.frustumCulled = false; m.count = 0; scene.add(m); return m; });
@@ -26,7 +26,7 @@ export class Scenery {
   struck(id, age) { this.hits.set(id, age); }
   /** Moves what is near the camera into the few models there are, and lets the tornado take what it reaches. */
   update(eye, tor, dt, reach) {
-    for (const [k, v] of this.hits) this.hits.set(k, v + dt); for (const [k, v] of this.out) this.out.set(k, v + dt);
+    for (const m of [this.hits, this.out, this.down]) for (const [k, v] of m) m.set(k, v + dt);
     const F = farmsNear(eye.x, eye.z, reach * 1.3).sort((a, b) => Math.hypot(a.x - eye.x, a.z - eye.z) - Math.hypot(b.x - eye.x, b.z - eye.z)).slice(0, this.farms.length);
     for (const f of farmsNear(tor.x, tor.z, tor.r + 60)) if (tor.power > 0.6 && !this.hits.has(f.id) && Math.hypot(f.x - tor.x, f.z - tor.z) < tor.r + 27) { this.hits.set(f.id, 0); this.events.push({ kind: "farm", x: f.x, z: f.z }); }
     // Keep a farm in the slot it has: its walls must not jump.
@@ -38,7 +38,7 @@ export class Scenery {
     }
     this.tick = (this.tick ?? 0) - dt; const key = Math.round(eye.x / 24) + "," + Math.round(eye.z / 24); if (key === this.key && this.tick > 0) return; this.key = key; this.tick = 0.12;
     // Trees: those the core has crossed lie down, pointing the way it threw them.
-    const list = []; for (let i = cellOf(eye.x - reach); i <= cellOf(eye.x + reach); i++) for (let j = cellOf(eye.z - reach); j <= cellOf(eye.z + reach); j++) for (const t of trees(i, j)) { const d = Math.hypot(t.x - eye.x, t.z - eye.z); if (d < reach) { t.d = d; list.push(t); } if (tor.power > 0.6 && Math.hypot(t.x - tor.x, t.z - tor.z) < tor.r * 0.95 + 5) this.down.add(t.id); }
+    const list = []; for (let i = cellOf(eye.x - reach); i <= cellOf(eye.x + reach); i++) for (let j = cellOf(eye.z - reach); j <= cellOf(eye.z + reach); j++) for (const t of trees(i, j)) { const d = Math.hypot(t.x - eye.x, t.z - eye.z); if (d < reach) { t.d = d; list.push(t); } if (tor.power > 0.6 && Math.hypot(t.x - tor.x, t.z - tor.z) < tor.r * 0.95 + 5 && !this.down.has(t.id)) this.down.set(t.id, 0); }
     list.sort((a, b) => a.d - b.d); const n = [0, 0]; for (const t of list) { const k = t.kind; if (n[k] >= TREES) continue; o3.position.set(t.x, height(t.x, t.z), t.z); o3.rotation.set(this.down.has(t.id) ? 1.45 : 0, t.turn, 0, "YXZ"); o3.scale.setScalar(t.size); o3.updateMatrix(); this.trees[k].setMatrixAt(n[k]++, o3.matrix); } this.trees.forEach((m, k) => { m.count = n[k]; m.instanceMatrix.needsUpdate = true; });
     this.lines(eye, tor);
   }

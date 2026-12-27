@@ -4,6 +4,12 @@
   "private": true,
   "license": "MIT",
   "type": "module",
-  "scripts": { "build": "node build.mjs" },
-  "devDependencies": { "esbuild": "0.28.2", "three": "0.187.0" }
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "devDependencies": {
+    "@gfx/zopfli": "1.0.15",
+    "esbuild": "0.28.2",
+    "three": "0.187.0"
+  }
 }

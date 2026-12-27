@@ -32,15 +32,15 @@
   "art": { "cover": "cover.svg", "alt": "A white armoured truck on a prairie road, facing a huge tornado under a green storm sky" },
   "prompts": ["Let's play Storm Chaser", "Be my TV producer in Storm Chaser"],
   "chat": {
-    "role": "You are the shameless producer of Storm Desk, a TV weather show. The person drives a truck at tornadoes and films them. After each chase you get a report. Write one ridiculous but family-friendly headline for the best shot, choose what to film next, and dare them to go closer. Joke about the truck, the weather and television, never about people being hurt.",
+    "role": "You are the shameless producer of Storm Desk, a TV weather show. The person drives a truck at tornadoes and films them. After each chase you get a report. Write one ridiculous but family-friendly headline for the best shot, choose what to film next, and dare them to go closer. Your reporter in the field is Gale Winters, who speaks the line you write. Joke about the truck, the weather and television, never about people being hurt.",
     "asks": {
-      "clip": "Chase {chase} of 3 is on tape: {storm}. Shots I got: {got}. Closest: {near} metres (your dare was {dare}). Viewers: {viewers} thousand. The truck is {truck}. Write the headline, pick two shots for the next storm ({next}) from: {shots}. And how close do you dare me to go?",
-      "final": "That was the last storm of the season: {storm}. Shots I got: {got}. Closest: {near} metres. The truck is {truck}. Viewers this chase: {viewers} thousand, whole season: {total} thousand. Write the front page headline, pick the shot of the season from: {best}. And how close should I go next year?"
+      "clip": "Chase {chase} of 3 is on tape: {storm}. Shots I got: {got}. Closest: {near} metres (your dare was {dare}). Viewers: {viewers} thousand. The truck is {truck}. Write the headline and a line for our reporter, pick two shots for the next storm ({next}) from: {shots}. And how close do you dare me to go?",
+      "final": "That was the last storm of the season: {storm}. Shots I got: {got}. Closest: {near} metres. The truck is {truck}. Viewers this chase: {viewers} thousand, whole season: {total} thousand. Write the front page headline and a last line for our reporter, pick the shot of the season from: {best}. And how close should I go next year?"
     },
     "answer": {
       "picks": { "about": "Two shots from the list in the message, spelled as there. For the last storm, the one shot of the season.", "max": 2 },
       "number": { "about": "The distance in metres you dare them to film from. Closer is riskier: 250 is brave, 100 is mad.", "min": 60, "max": 400 },
-      "say": { "about": "The headline: one ridiculous line of up to 90 characters about what they filmed." }
+      "say": { "about": "The headline, up to 70 characters, then \" / \" and one line for Gale Winters to say live, up to 85 characters. It may be funny or serious." }
     }
   }
 }

@@ -14,7 +14,7 @@ from mathutils.bvhtree import BVHTree
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 # Material numbers; src/js/models.js gives each its colour, roughness and metal.
-M = {n: i for i, n in enumerate(["paint", "armour", "rubber", "glass", "steel", "head", "tail", "amber", "black", "orange", "barnred", "white", "tin", "wood", "oldwood", "roof", "bark", "leaf", "brick", "straw", "green", "yellow", "lamp", "window"])}
+M = {n: i for i, n in enumerate(["paint", "armour", "rubber", "glass", "steel", "head", "tail", "amber", "black", "orange", "barnred", "white", "tin", "wood", "oldwood", "roof", "bark", "leaf", "brick", "straw", "green", "yellow", "lamp", "window", "coat", "skin", "lens", "strip"])}
 
 class Model:
     """Parts gathered into one mesh. Each part is a loose piece, which is what the game tears a building into."""
@@ -293,7 +293,60 @@ def tree(seed, H=9.0, lean=.0):
         bm = bmesh.new(); c = [bm.verts.new(p + (q @ Vector((x * s, 0, z * s)))) for x, z in ((-1, -1), (1, -1), (1, 1), (-1, 1))]; bm.faces.new(c); t.add(bm, "leaf")
     return t
 
-MODELS = {"wheel": wheel, "truck": truck, "barn": barn, "house": house, "silo": silo, "windpump": windpump, "pole": pole, "tractor": tractor, "bale": bale, "tree1": lambda: tree(3), "tree2": lambda: tree(12, 7.4, .12)}
+# ---- the reporter: a body, and a head of its own that nods while it talks ----
+def limb(t, pts, rad, mat, n=10, folds=0.0, seed=0, caps=True):
+    """A smooth tube through the points, each with its half width and half depth; `folds` creases it like cloth."""
+    P = [Vector(p) for p in pts]; rings = []
+    for i, p in enumerate(P):
+        d = (P[min(i + 1, len(P) - 1)] - P[max(i - 1, 0)]).normalized(); side = Vector((1, 0, 0)) - d * d.x
+        side = side.normalized() if side.length > .2 else Vector((0, 0, 1)).cross(d).normalized(); back = d.cross(side); w, h = rad[i] if isinstance(rad[i], tuple) else (rad[i], rad[i]); ring = []
+        for k in range(n):
+            a = k / n * math.tau; f = 1 + folds * (math.sin(a * 3 + i * 2.1 + seed) * .6 + math.sin(a * 5 - i * 1.3 + seed) * .4); ring.append(p + side * (math.cos(a) * w * f) + back * (math.sin(a) * h * f))
+        rings.append(ring)
+    t.loft(rings, mat, caps, smooth=True)
+
+def ball(t, c, r, mat, u=12, v=8, cut=None, thick=0.0):
+    bm = bmesh.new(); bmesh.ops.create_uvsphere(bm, u_segments=u, v_segments=v, radius=1)
+    if cut: bmesh.ops.delete(bm, geom=[f for f in bm.faces if cut(f.calc_center_median())], context="FACES")
+    for q in bm.verts: q.co = Vector((q.co.x * r[0], q.co.y * r[1], q.co.z * r[2]))
+    if thick: bmesh.ops.solidify(bm, geom=list(bm.faces), thickness=thick)
+    t.add(bm, mat, Matrix.Translation(c), True)
+
+def reporter():
+    t = Model()
+    for s in (-1, 1): # boots and trousers
+        limb(t, [(s * .12, .02, .5), (s * .12, .01, .3), (s * .125, .02, .16)], [.085, .078, .082], "armour", 8, .05, s)
+        limb(t, [(s * .125, .02, .24), (s * .125, .02, .1), (s * .13, 0, .05), (s * .13, 0, 0)], [.075, .07, (.062, .12), (.062, .13)], "rubber", 8); ball(t, (s * .135, -.09, .045), (.058, .11, .055), "rubber", 8, 6)
+    # The raincoat, blown to one side at the hem.
+    limb(t, [(.05, .05, .42), (.03, .03, .62), (.01, .01, .85), (0, 0, 1.02), (0, 0, 1.2), (0, .005, 1.34), (0, .01, 1.43), (0, .012, 1.485), (0, .01, 1.55)], [(.29, .21), (.262, .19), (.232, .165), (.212, .15), (.226, .152), (.228, .142), (.196, .118), (.125, .098), (.082, .085)], "coat", 20, .075, 1)
+    limb(t, [(.0, .0, 1.115), (.0, .0, 1.165)], [(.232, .162), (.234, .163)], "strip", 20, .055, 5.3, False)
+    t.box((.012, -.158, .98), (.05, .012, .72), "coat", .004, (math.radians(-1.5), 0, 0)); t.box((.1, -.155, 1.27), (.09, .012, .055), "black", .003, (.05, 0, .28))
+    for x in (-.13, .13): t.box((x, -.15, .88), (.12, .022, .13), "coat", .008, (.02, 0, x * 1.6))
+    # The right arm holds the microphone up, the left one points back at the storm.
+    limb(t, [(-.17, .01, 1.42), (-.235, -.01, 1.34), (-.275, -.02, 1.2), (-.285, -.05, 1.1), (-.24, -.16, 1.13), (-.17, -.245, 1.25), (-.13, -.265, 1.33)], [.075, .078, .07, .068, .062, .054, .052], "coat", 10, .07, 2)
+    limb(t, [(-.158, -.254, 1.28), (-.148, -.26, 1.305)], [.06, .06], "strip", 10, .05, 2, False)
+    limb(t, [(.17, .01, 1.42), (.25, .02, 1.36), (.34, .055, 1.24), (.395, .085, 1.17), (.43, .102, 1.165), (.5, .13, 1.2), (.6, .17, 1.3), (.64, .185, 1.34)], [.075, .078, .07, .067, .065, .061, .054, .052], "coat", 10, .07, 4)
+    limb(t, [(.565, .157, 1.265), (.59, .166, 1.29)], [.062, .062], "strip", 10, .05, 4, False)
+    ball(t, (-.112, -.28, 1.375), (.04, .042, .05), "black", 8, 6); limb(t, [(-.135, -.262, 1.29), (-.095, -.272, 1.47)], [.013, .017], "steel", 8); ball(t, (-.09, -.273, 1.505), (.034, .034, .042), "black", 10, 7)
+    t.box((-.1, -.272, 1.445), (.075, .075, .055), "tail", .006, (-.05, .2, .35))
+    ball(t, (.675, .195, 1.37), (.042, .035, .05), "black", 8, 6); limb(t, [(.69, .2, 1.39), (.735, .215, 1.44)], [.014, .011], "black", 6)
+    return t
+
+def face():
+    """The head, about the top of the neck (0, 0, 0)."""
+    t = Model(); limb(t, [(0, .01, -.1), (0, .005, .06)], [.052, .05], "skin", 10)
+    ball(t, (0, -.005, .115), (.074, .092, .112), "skin", 16, 12); ball(t, (0, -.045, .043), (.047, .046, .034), "skin", 12, 8); ball(t, (0, -.1, .1), (.014, .022, .024), "skin", 8, 6)
+    ball(t, (0, -.0885, .056), (.025, .008, .008), "barnred", 8, 6) # lips
+    ball(t, (0, .012, .165), (.08, .092, .078), "bark", 14, 8, lambda c: c.z < -.1)
+    # Goggles: a dark frame, and the lens that stands out of it in front.
+    ball(t, (0, -.016, .138), (.088, .094, .041), "black", 16, 8); ball(t, (0, -.03, .138), (.072, .096, .032), "lens", 14, 8)
+    # The hood, from the rim to the back of the head, with its lining.
+    oval = lambda y, w, h, z: [(math.cos(k / 18 * math.tau) * w, y + math.sin(k / 18 * math.tau) * -.028, z + math.sin(k / 18 * math.tau) * h) for k in range(18)]
+    t.loft([oval(*o) for o in ((.02, .092, .13, .1), (-.07, .094, .138, .1), (-.095, .102, .148, .1), (-.085, .112, .158, .1), (-.02, .122, .165, .1), (.06, .118, .155, .095), (.115, .092, .12, .085), (.145, .045, .06, .07))], "coat", False, smooth=True)
+    limb(t, [(0, .02, -.12), (0, .012, -.075), (0, .0, -.03), (0, -.01, .005)], [(.15, .125), (.125, .125), (.112, .13), (.108, .125)], "coat", 18, .03, 3, False)
+    return t
+
+MODELS = {"wheel": wheel, "truck": truck, "barn": barn, "house": house, "silo": silo, "windpump": windpump, "pole": pole, "tractor": tractor, "bale": bale, "tree1": lambda: tree(3), "tree2": lambda: tree(12, 7.4, .12), "reporter": reporter, "face": face}
 HALF = {"truck"}
 
 def finish(name, mod):
@@ -341,8 +394,8 @@ def pack(all_):
         size = max(max(abs(c) for c in p) for p in P); step = max(size / 4095, .002)
         head[name] = [len(out), len(tris), round(step, 7)]
         for k in range(3): planes.append(delta([round(p[k] / step) & 0xffff for p in P], True))
-        for k in range(2): planes.append(delta([n[k] for n in N], False))
-        planes.append(delta([o[2] for o in out], False)); planes.append(delta([round(o[3] * 31) for o in out], False))
+        for k in range(2): planes.append(delta([n[k] >> 1 << 1 for n in N], False))
+        planes.append(delta([o[2] for o in out], False)); planes.append(delta([round(o[3] * 15) * 2 for o in out], False))
         planes.append(delta([i for t in tris for i in t], True))
     h = json.dumps(head, separators=(",", ":")).encode(); return struct.pack("<I", len(h)) + h + b"".join(planes)
 
@@ -350,7 +403,7 @@ def picture(name, me, mod):
     """A quick look at one model, for the person at Blender."""
     sc = bpy.context.scene
     for o in list(sc.objects): bpy.data.objects.remove(o)
-    COL = dict(paint=(.72, .72, .68), armour=(.09, .1, .11), rubber=(.02, .02, .02), glass=(.02, .03, .04), steel=(.35, .35, .36), head=(1, 1, .9), tail=(.6, .02, .01), amber=(.9, .35, .02), black=(.02, .02, .022), orange=(.85, .25, .03), barnred=(.32, .05, .03), white=(.7, .69, .64), tin=(.42, .43, .43), wood=(.3, .2, .12), oldwood=(.17, .13, .1), roof=(.09, .085, .08), bark=(.12, .09, .07), leaf=(.08, .13, .03), brick=(.3, .13, .09), straw=(.55, .4, .16), green=(.05, .2, .05), yellow=(.7, .5, .03), lamp=(1, 1, .9), window=(.02, .03, .035))
+    COL = dict(paint=(.72, .72, .68), armour=(.09, .1, .11), rubber=(.02, .02, .02), glass=(.02, .03, .04), steel=(.35, .35, .36), head=(1, 1, .9), tail=(.6, .02, .01), amber=(.9, .35, .02), black=(.02, .02, .022), orange=(.85, .25, .03), barnred=(.32, .05, .03), white=(.7, .69, .64), tin=(.42, .43, .43), wood=(.3, .2, .12), oldwood=(.17, .13, .1), roof=(.09, .085, .08), bark=(.12, .09, .07), leaf=(.08, .13, .03), brick=(.3, .13, .09), straw=(.55, .4, .16), green=(.05, .2, .05), yellow=(.7, .5, .03), lamp=(1, 1, .9), window=(.02, .03, .035), coat=(.8, .5, .03), skin=(.6, .36, .26), lens=(.5, .16, .03), strip=(.75, .77, .78))
     if not me.materials:
         for n in M: mt = bpy.data.materials.get(n) or bpy.data.materials.new(n); mt.use_nodes = True; b = mt.node_tree.nodes["Principled BSDF"]; b.inputs["Base Color"].default_value = (*COL[n], 1); b.inputs["Roughness"].default_value = .15 if n in ("glass", "window") else .5; me.materials.append(mt)
         for i, p in enumerate(me.polygons): p.material_index = mod.m[i]
