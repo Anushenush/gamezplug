@@ -719,6 +719,11 @@ control. The framework can run such a game as a **page of its own** in the same 
   and the host's pictures as data URLs by name. Text and colours in them come from the host: check them and never write
   them as HTML.
 - `page.challenge` is a code another player shared, or null (below).
+- `page.chat` is there for a game with a `chat` block in `game.json` ("Games that talk with the assistant"), else null.
+  `page.chat.on` says whether there is a chat to ask in, `page.chat.ask(name, values, keep)` asks (it returns `false`
+  when it could not), and `page.chat.reply` is `{ keep, answer }` when the card was opened by an answer, else null. A
+  question brings the card back from full screen. [Storm Chaser](../games/storm-chaser/) is a full example; its
+  `game.js` asks the same questions with the same numbers, so either can go on from the other's code.
 - The card's frame stays as sealed as it is for every game: no network, no storage, nothing loaded from outside. Fonts
   and pictures must be inside the script.
 - `game.js` is still there and passes every check. It is what plays where the browser has no WebGL 2 or the page stops as

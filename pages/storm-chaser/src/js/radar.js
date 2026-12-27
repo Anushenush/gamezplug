@@ -1,0 +1,14 @@
+// The radar in the corner: the storm's hook of rain, the roads, and the truck in the middle with its nose up.
+import { noise2, smooth } from "./util.js";
+import { CELL } from "./land.js";
+export class Radar {
+  constructor(c) { this.c = c; this.x = c.getContext("2d"); const n = 160, e = this.echo = document.createElement("canvas"); e.width = e.height = n; const x = e.getContext("2d"), d = x.createImageData(n, n), cols = [[0, 0, 0, 0], [26, 110, 44, 150], [45, 170, 60, 190], [232, 206, 40, 210], [228, 120, 28, 220], [208, 34, 28, 235], [190, 60, 190, 240]];
+    for (let j = 0, i = 0; j < n; j++) for (let k = 0; k < n; k++, i += 4) { const u = (k / n - 0.5) * 2, v = (j / n - 0.5) * 2, r = Math.hypot(u, v), a = Math.atan2(v, u); const hook = Math.exp(-Math.pow((r - 0.13 - 0.03 * (a + 3.14)) / 0.05, 2)) * smooth(-2.9, -1.2, a) * 0.95, core = Math.exp(-((u - 0.34) ** 2 + (v + 0.42) ** 2) / 0.12) * 1.1; let q = Math.max(hook, core) + noise2(u * 5 + 9, v * 5) * 0.28; q *= smooth(1, 0.75, r); d.data.set(cols[Math.max(0, Math.min(6, Math.floor(q * 6.2)))], i); } x.putImageData(d, 0, 0); }
+  draw(truck, tor, dare) {
+    const { x, c } = this, s = c.width, m = s / 1700, h = s / 2; x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, s, s); x.save(); x.beginPath(); x.arc(h, h, h - 1, 0, 7); x.fillStyle = "rgba(6,10,12,.78)"; x.fill(); x.clip(); x.translate(h, h * 1.25); x.rotate(truck.yaw + Math.PI); x.scale(m, m); // north is -z; the picture turns so that the nose is up
+    x.strokeStyle = "rgba(255,255,255,.42)"; x.lineWidth = 14; const at = (v) => Math.floor(v / CELL) * CELL; x.beginPath(); for (let k = -3; k <= 4; k++) { const a = at(truck.x) + k * CELL - truck.x, b = at(truck.z) + k * CELL - truck.z; x.moveTo(a, -2400); x.lineTo(a, 2400); x.moveTo(2400, b); x.lineTo(-2400, b); } x.stroke();
+    const dx = tor.x - truck.x, dz = tor.z - truck.z; x.save(); x.translate(dx, dz); x.save(); x.rotate(-tor.main + 1.2); x.globalAlpha = 0.85 * Math.min(1, tor.power + 0.3); x.drawImage(this.echo, -1100, -1100, 2200, 2200); x.restore(); x.strokeStyle = "rgba(255,210,31,.9)"; x.lineWidth = 10; x.setLineDash([40, 30]); x.beginPath(); x.arc(0, 0, dare + tor.r, 0, 7); x.stroke(); x.setLineDash([]); x.fillStyle = "#e0241b"; x.strokeStyle = "#fff"; x.lineWidth = 16; x.beginPath(); x.arc(0, 0, Math.max(38, tor.r), 0, 7); x.fill(); x.stroke();
+    x.beginPath(); x.moveTo(0, 0); x.lineTo(Math.sin(tor.head) * 260, Math.cos(tor.head) * 260); x.stroke(); x.restore(); x.restore();
+    x.fillStyle = "#fff"; x.beginPath(); x.moveTo(h, h * 1.25 - s * 0.055); x.lineTo(h + s * 0.036, h * 1.25 + s * 0.04); x.lineTo(h, h * 1.25 + s * 0.02); x.lineTo(h - s * 0.036, h * 1.25 + s * 0.04); x.fill(); x.strokeStyle = "rgba(255,255,255,.5)"; x.lineWidth = Math.max(1, s / 110); x.beginPath(); x.arc(h, h, h - x.lineWidth, 0, 7); x.stroke();
+  }
+}

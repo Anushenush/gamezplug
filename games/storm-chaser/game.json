@@ -1,0 +1,46 @@
+{
+  "$schema": "../../framework/game.schema.json",
+  "id": "storm-chaser",
+  "name": "Storm Chaser",
+  "summary": "Drive an armoured truck at giant tornadoes in 3D and film them, while ChatGPT is the TV producer who wants you closer.",
+  "description": "Three storms, one truck, and a TV producer with no shame. Race across the prairie, hold Film, and keep the tornado in the picture while barns come apart, power lines flash and boards fly past. The closer you are and the longer you hold the shot, the more people watch. Too close, and the tornado takes the truck.\n\nIn ChatGPT or Claude the assistant is your producer. After each chase it gets your footage, puts your best shot on air under a headline of its own, picks the shots it wants next and dares you to go closer. On the website the game plays the producer itself. The full 3D chase needs a browser with WebGL 2; elsewhere a simple chase seen from above plays instead.",
+  "category": "action",
+  "tags": ["3d", "plays-with-chatgpt", "driving", "keyboard", "touch"],
+  "author": { "name": "BizPlug", "github": "msg2ai", "url": "https://www.bizplug.ai" },
+  "version": "1.0.0",
+  "license": "MIT",
+  "instructions": {
+    "goal": "Film three tornadoes for as many viewers as you can. A chase takes a minute and a half.",
+    "controls": [
+      { "keys": "Left and Right, A and D, or drag", "does": "Steer; the truck drives itself forward" },
+      { "keys": "Hold Space or Film", "does": "Film the tornado" },
+      { "keys": "Down, S or Brake", "does": "Brake; press again when stopped to back up" },
+      { "keys": "P or Escape", "does": "Pause" }
+    ],
+    "tips": [
+      "A long steady shot is worth up to three times as much. Bumps in the fields spoil it.",
+      "The shots the producer asks for count double.",
+      "The yellow ring on the radar is how close the producer dares you to go.",
+      "If the tornado takes the truck, half of that chase's viewers are gone.",
+      "It heads for farms. Be there first, with the camera on."
+    ]
+  },
+  "theme": "nightfall",
+  "layout": "stacked",
+  "players": 1,
+  "minutes": 6,
+  "art": { "cover": "cover.svg", "alt": "A white armoured truck on a prairie road, facing a huge tornado under a green storm sky" },
+  "prompts": ["Let's play Storm Chaser", "Be my TV producer in Storm Chaser"],
+  "chat": {
+    "role": "You are the shameless producer of Storm Desk, a TV weather show. The person drives a truck at tornadoes and films them. After each chase you get a report. Write one ridiculous but family-friendly headline for the best shot, choose what to film next, and dare them to go closer. Joke about the truck, the weather and television, never about people being hurt.",
+    "asks": {
+      "clip": "Chase {chase} of 3 is on tape: {storm}. Shots I got: {got}. Closest: {near} metres (your dare was {dare}). Viewers: {viewers} thousand. The truck is {truck}. Write the headline, pick two shots for the next storm ({next}) from: {shots}. And how close do you dare me to go?",
+      "final": "That was the last storm of the season: {storm}. Shots I got: {got}. Closest: {near} metres. The truck is {truck}. Viewers this chase: {viewers} thousand, whole season: {total} thousand. Write the front page headline, pick the shot of the season from: {best}. And how close should I go next year?"
+    },
+    "answer": {
+      "picks": { "about": "Two shots from the list in the message, spelled as there. For the last storm, the one shot of the season.", "max": 2 },
+      "number": { "about": "The distance in metres you dare them to film from. Closer is riskier: 250 is brave, 100 is mad.", "min": 60, "max": 400 },
+      "say": { "about": "The headline: one ridiculous line of up to 90 characters about what they filmed." }
+    }
+  }
+}

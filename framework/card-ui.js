@@ -549,6 +549,19 @@
         } : null,
         failed: failed,
         challenge: state.challenge || null,
+        // A page game that talks with the assistant (kit.chat, as other games have it): on says whether there is a chat,
+        // reply is the answer it was opened with, and ask returns false when nothing could be asked.
+        chat: g.chat ? {
+          on: canSay(),
+          reply: state.reply ? { keep: state.reply.keep, answer: window.GamesKit.chat.answer(state.reply.answer) } : null,
+          ask: function (name, values, numbers) {
+            var kit = window.GamesKit.chat, ask = kit.ask({}, name, values, numbers).ask, wrong = kit.problem(ask, g.chat);
+            if (wrong && typeof console !== "undefined") console.error("[game] " + g.name + " " + wrong);
+            if (wrong || !canSay()) return false;
+            askChat(g, ask);
+            return true;
+          },
+        } : null,
         // Whose game it is (framework/README.md), as other games get it in ctx.brand, and the host's pictures by name.
         brand: typeof GAME_BRAND !== "undefined" ? GAME_BRAND : null,
         pictures: typeof GAME_BRAND_IMAGES !== "undefined" ? GAME_BRAND_IMAGES : null,
@@ -558,6 +571,7 @@
     return {
       page: g.id,
       challenge: state.challenge,
+      reply: JSON.stringify(state.reply || null),
       fit: fit,
       destroy: function () {
         gone = true;
@@ -570,7 +584,7 @@
 
   function render() {
     // A page game is not started again by a host that repeats the result it was opened with.
-    if (player && player.page && state.view === "play" && state.game === player.page && !noPage[player.page] && (!state.challenge || state.challenge === player.challenge)) return;
+    if (player && player.page && state.view === "play" && state.game === player.page && !noPage[player.page] && (!state.challenge || state.challenge === player.challenge) && (!state.reply || JSON.stringify(state.reply) === player.reply)) return;
     if (player) {
       player.destroy();
       player = null;
