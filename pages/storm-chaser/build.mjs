@@ -5,14 +5,16 @@
 // so a test can tell when they changed and this was not run. Then it prints the hash framework/card.js must name.
 import { build } from "esbuild";
 import { createHash } from "node:crypto";
-import { writeFileSync } from "node:fs";
-import { gzipSync } from "node:zlib";
+import { readFileSync, writeFileSync } from "node:fs";
+import { gunzipSync, gzipSync } from "node:zlib";
 import { sourceHash } from "./source-hash.mjs";
 
 const at = (f) => new URL(f, import.meta.url).pathname;
+// The models are kept compressed in src/, and go into the script unpacked: the whole script is compressed below.
+const models = { name: "models", setup: (b) => b.onLoad({ filter: /\.bin\.gz$/ }, (a) => ({ contents: gunzipSync(readFileSync(a.path)), loader: "binary" })) };
 const r = await build({
   entryPoints: [at("./src/js/page.js")], bundle: true, minify: true, format: "iife", target: "es2022", write: false,
-  loader: { ".woff2": "binary", ".bin": "binary" }, legalComments: "inline", nodePaths: [at("./node_modules")],
+  loader: { ".woff2": "binary" }, plugins: [models], legalComments: "inline", nodePaths: [at("./node_modules")],
 });
 const js = r.outputFiles[0].text;
 const packed = gzipSync(js, { level: 9 });

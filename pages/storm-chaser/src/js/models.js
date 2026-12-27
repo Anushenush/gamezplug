@@ -1,7 +1,7 @@
 // Reads the models Blender made (blender/make.py) and paints them: one lit material for everything solid, with colour,
 // roughness and shade in the points. The same material can come apart piece by piece, which is how a barn is taken.
 import * as THREE from "three";
-import data from "../models/models.bin";
+import data from "../models/models.bin.gz";
 import { rng } from "./util.js";
 import { AIR_GLSL, U } from "./air.js";
 

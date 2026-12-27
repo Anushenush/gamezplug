@@ -32,7 +32,7 @@ The truck, farm, trees and poles are modelled by a Blender script. To change the
 enough, no window needed), then build as above:
 
 ```bash
-pip install bpy && python pages/storm-chaser/blender/make.py   # writes src/models/models.bin
+pip install bpy && python pages/storm-chaser/blender/make.py   # writes src/models/models.bin.gz
 ```
 
 three.js is MIT (its notice is in the packed script). The fonts are Sofia Sans Condensed and Sofia Sans Extra Condensed,

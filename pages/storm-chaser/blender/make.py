@@ -4,7 +4,7 @@
     python blender/make.py [--render]
 
 Builds every model with Blender's modifiers, bakes soft contact shade (ambient occlusion) into the points, and writes
-src/models/models.bin, which src/js/models.js reads. --render also saves a picture of each model in /tmp/storm-models.
+src/models/models.bin.gz, which src/js/models.js reads. --render also saves a picture of each model in /tmp/storm-models.
 Blender's axes: x to the right, z up, and the front of a vehicle towards -y. In the game that front is +z.
 """
 import json, math, os, random, struct, sys
@@ -372,8 +372,8 @@ if __name__ == "__main__":
     done, look = {}, {}
     for name, make in MODELS.items():
         mod = make(); me, out, tris = finish(name, mod); done[name] = (out, tris); look[name] = (me, mod); print(f"{name:9} {len(out):6} points {len(tris):6} triangles")
-    data = pack(done); path = os.path.join(HERE, "../src/models/models.bin"); open(path, "wb").write(data)
-    import gzip; print("models.bin", len(data), "bytes,", len(gzip.compress(data, 9)), "packed")
+    data = pack(done); path = os.path.join(HERE, "../src/models/models.bin.gz"); import gzip; packed = gzip.compress(data, 9, mtime=0); open(path, "wb").write(packed)
+    print("models.bin.gz", len(packed), "bytes,", len(data), "unpacked")
     if "--render" in sys.argv:
         only = [a for a in sys.argv[1:] if a in MODELS]
         for name, (me, mod) in look.items():
