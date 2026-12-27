@@ -1,0 +1,32 @@
+{
+  "funny": {
+    "hi0": ["Good evening. I'm Gale Winters, and that is a tornado. My contract says this is fine.", "Gale Winters for Storm Desk, from the exact spot where the map says: do not stand here."],
+    "hi1": ["Gale Winters again. It is wider than yesterday, and so is our insurance form.", "I'm Gale Winters, on the wet side of the lens. I can hear a train, and it is not a train."],
+    "hi2": ["I'm Gale Winters. This one is a mile wide, so I will simply point in every direction.", "Gale Winters, Storm Desk. They told everyone to leave. They told me to stand a bit more to the left."],
+    "wide": ["This is our driver's first look at it. Still sensible.", "First contact. Note the calm driving. It does not last."],
+    "cow": ["Our driver forgot to press record, so this comes from the camera of a passing cow."],
+    "bolt": ["Then the sky takes a photo of its own.", "Lightning, right on cue. We did not pay extra for that."],
+    "power": ["There go the lights. If you are watching this on a toaster, thank you.", "The power lines leave the network. So do some of our viewers."],
+    "farm": ["Here the barn leaves home. The family was safe in town, at a barn dance.", "That is a barn. That was a barn. And that is weather. Nobody was home."],
+    "close": ["From this close, you can read its name tag.", "Our driver is now very close. Our lawyer is much further."],
+    "speed": ["At this speed, the coffee is on the ceiling.", "The speed limit was also blown away."],
+    "gone": ["And here the truck stops being a truck, and becomes a plane.", "Our driver has now left the road. Also the ground."],
+    "lost": ["The driver walked away. The truck, as you can see, did not. Back to the studio.", "Our driver is fine, and wants a taller truck. Back to the studio, if it is still there."],
+    "near": ["All those people saw that, and one of them was my mother. Gale Winters, Storm Desk.", "One truck, no plan. I'm Gale Winters. Good night, and close your windows."],
+    "far": ["The tornado asked us to come closer next time. Gale Winters, Storm Desk.", "That was the storm. It has now left without paying. Gale Winters, Storm Desk."]
+  },
+  "serious": {
+    "hi0": ["Good evening. I'm Gale Winters, on the prairie, where a tornado touched down a short time ago."],
+    "hi1": ["Good evening. A second and larger tornado is on the ground behind me. I'm Gale Winters."],
+    "hi2": ["I'm Gale Winters. Behind me is the largest tornado this county has seen in years. It is a mile wide."],
+    "wide": ["This is our crew's first sight of the tornado. It is fully on the ground."],
+    "bolt": ["The storm around it is just as dangerous. Lightning hits the open fields."],
+    "power": ["The flash you see is a power line coming down. Homes across the county are dark."],
+    "farm": ["The tornado hits a farm directly. The buildings are gone in seconds. The family had left in time."],
+    "close": ["This is as close as our crew gets. The wind here is strong enough to lift a car."],
+    "speed": ["The crew drives flat out to stay ahead of the storm."],
+    "gone": ["Then the wind takes the truck. The driver survived, thanks to the armour."],
+    "lost": ["The driver is safe tonight. The truck did not make it. If you hear a warning, take shelter at once."],
+    "near": ["The storm has now passed, and nobody was hurt. If you hear a warning, take shelter at once. Gale Winters, Storm Desk."]
+  }
+}
