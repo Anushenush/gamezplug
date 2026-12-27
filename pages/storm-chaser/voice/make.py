@@ -1,4 +1,4 @@
-"""The reporter's voice. Reads src/voice/lines.json with Kokoro, an open speech model (Apache 2.0), and packs the lines
+"""The reporter's voice. Reads lines.json with Kokoro, an open speech model (Apache 2.0), and packs the lines
 into src/voice/a.bin and b.bin: a line of JSON that lists them with their sizes in bytes, then the lines as Ogg Opus.
 
   pip install kokoro-onnx soundfile        (and ffmpeg with libopus)
@@ -18,7 +18,7 @@ model = pathlib.Path(sys.argv[1])
 kokoro = Kokoro(str(model / "kokoro-v1.0.onnx"), str(model / "voices-v1.0.bin"))
 parts, seconds = [([], bytearray())], 0
 with tempfile.TemporaryDirectory() as tmp:
-    for tone, lines in json.loads((HERE / "lines.json").read_text()).items():
+    for tone, lines in json.loads(pathlib.Path(__file__).with_name("lines.json").read_text()).items():
         for key, texts in lines.items():
             for i, text in enumerate(texts):
                 sound, rate = kokoro.create(text, voice=VOICE, speed=SPEED[tone], lang="en-us")
