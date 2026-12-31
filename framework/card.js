@@ -332,7 +332,9 @@ export function cardData(bundle, opts = {}) {
     // A game that talks with the assistant: the questions it may ask (game.json chat).
     ...(g.chat ? { chat: { asks: g.chat.asks } } : {}),
     // A page game (PAGE_GAMES): the card runs the page in its data.txt, and game.js only where it cannot.
-    ...(Object.hasOwn(PAGE_GAMES, g.id) && /^gamezplug-page 1 /.test(g.data ?? "") ? { page: true, ...(g.challenge === true ? { challenge: true } : {}), ...(rooms && takesRooms(g) ? { rooms: true } : {}) } : {}),
+    ...(Object.hasOwn(PAGE_GAMES, g.id) && /^gamezplug-page 1 /.test(g.data ?? "")
+      ? { page: true, requiresWebGL2: g.requiresWebGL2 !== false, ...(g.challenge === true ? { challenge: true } : {}), ...(rooms && takesRooms(g) ? { rooms: true } : {}) }
+      : {}),
   }));
   const ids = new Set(games.map((g) => g.id));
   return {
